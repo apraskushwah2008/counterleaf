@@ -85,3 +85,40 @@ button:disabled {
   background: #fff0db;
   border-radius: 8px;
 }
+
+.status-action {
+  background: transparent;
+  color: #952816;
+  border: 1px solid #e9cabb;
+  margin: 0 18px 12px 0;
+}
+article a {
+  color: #8d291a;
+  font-weight: 600;
+}
+.admin-panel {
+  background: #fff8ee;
+  padding: 18px;
+}
+.admin-panel form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0 18px;
+}
+.admin-panel label {
+  min-width: 0;
+  font-weight: 500;
+}
+.admin-panel button,
+.admin-panel [role="alert"] {
+  grid-column: 1/-1;
+  justify-self: start;
+}
+.admin-panel [role="alert"]:not(:empty) {
+  color: #962513;
+  margin-bottom: 12px;
+}
+article h3 {
+  margin-bottom: 0;
+  font-size: 1rem;
+}

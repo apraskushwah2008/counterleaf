@@ -47,6 +47,91 @@ function node(parent, tag, text) {
   parent.append(child);
   return child;
 }
+function adminPanel(card, r, path, owner) {
+  const panel = node(card, "details", "");
+  panel.className = "admin-panel";
+  const title = owner ? "Reset password" : "Create restaurant admin";
+  node(panel, "summary", owner ? title + " · " + owner.login : title);
+  node(
+    panel,
+    "p",
+    owner
+      ? "Changing this password signs this owner out on all devices."
+      : "Create the first owner directly. This cancels any pending invitation. No email will be sent.",
+  );
+  const form = node(panel, "form", "");
+  function input(label, key, type = "text", max = 256) {
+    const field = node(node(form, "label", label), "input", "");
+    field.type = type;
+    field.name = key;
+    field.required = true;
+    field.maxLength = max;
+    field.autocomplete = type === "password" ? "new-password" : "off";
+    return field;
+  }
+  if (!owner) {
+    input("Admin name", "name", "text", 80);
+    input("Email address", "adminEmail", "email", 254);
+    input("Username", "username", "text", 64);
+  }
+  input("New password · 12–256 characters", "newPass", "password").minLength =
+    12;
+  input("Confirm password", "confirmPassword", "password").minLength = 12;
+  if (owner)
+    input(
+      "Your Super Admin password",
+      "operatorPassword",
+      "password",
+    ).autocomplete = "current-password";
+  const error = node(form, "span", "");
+  error.setAttribute("role", "alert");
+  node(form, "button", owner ? "Reset password" : "Create admin");
+  panel.addEventListener("toggle", () => {
+    if (!panel.open) {
+      form.reset();
+      error.textContent = "";
+    }
+  });
+  handle(form, async (data) => {
+    error.textContent = "";
+    if (data.newPass !== data.confirmPassword) {
+      error.textContent = "Passwords do not match.";
+      return;
+    }
+    if (
+      owner &&
+      !confirm(
+        "Reset the password for " +
+          owner.login +
+          " at " +
+          r.name +
+          " and sign them out?",
+      )
+    )
+      return;
+    try {
+      await api(path + "/admin", {
+        action: owner ? "reset" : "create",
+        login: owner?.login ?? data.username,
+        name: data.name,
+        email: data.adminEmail,
+        password: data.newPass,
+        confirmPassword: data.confirmPassword,
+        operatorPassword: data.operatorPassword,
+      });
+    } catch (e) {
+      error.textContent = e.message;
+      return;
+    }
+    form.reset();
+    await refresh();
+    notice.textContent =
+      r.name +
+      (owner
+        ? " · Password reset. The owner can now sign in again."
+        : " · Admin created. Use the restaurant login link below.");
+  });
+}
 async function refresh() {
   const rows = await api("restaurants");
   show(true);
@@ -78,13 +163,31 @@ async function refresh() {
       await api(path + "/status", { active: !active });
       await refresh();
     });
-    if (!active || r.owner) continue;
+    button.className = "status-action";
+    if (!active) continue;
+    const link = node(card, "a", "Restaurant login · " + r.slug);
+    link.href = r.staffUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    for (const owner of r.owners) {
+      node(
+        card,
+        "p",
+        [owner.name, owner.email, "Username · " + owner.login]
+          .filter(Boolean)
+          .join(" · "),
+      );
+      adminPanel(card, r, path, owner);
+    }
+    if (r.owner) continue;
+    adminPanel(card, r, path);
+    node(card, "h3", "Alternative setup by invitation");
     if (r.invite)
       node(
         card,
         "p",
         (r.invite.delivery === "cli"
-          ? "Terminal setup required. No email sent."
+          ? "No email sent. Use Create restaurant admin above or finish in the terminal."
           : r.invite.delivery === "sent"
             ? "Invitation submitted to email provider."
             : "Delivery unconfirmed.") +
