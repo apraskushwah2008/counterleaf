@@ -1,0 +1,6 @@
+ALTER TABLE tables ADD COLUMN paused INTEGER NOT NULL DEFAULT 0 CHECK(paused IN (0,1));
+ALTER TABLE dishes ADD COLUMN options TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(options));
+ALTER TABLE items ADD COLUMN choices TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(choices));
+ALTER TABLE items ADD COLUMN itemNote TEXT NOT NULL DEFAULT '';
+ALTER TABLE items ADD COLUMN basePrice INTEGER;
+PRAGMA user_version=9;

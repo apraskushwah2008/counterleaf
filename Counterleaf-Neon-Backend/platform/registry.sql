@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS restaurants(
+ id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL, contact TEXT NOT NULL,
+ zone TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('active','suspended')), created INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS operators(login TEXT PRIMARY KEY, hash TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS operator_sessions(digest TEXT PRIMARY KEY, login TEXT REFERENCES operators(login),expires INTEGER NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS platform_audit(id INTEGER PRIMARY KEY,restaurant TEXT REFERENCES restaurants(id),actor TEXT NOT NULL,action TEXT NOT NULL,at INTEGER NOT NULL) STRICT;
+PRAGMA user_version=1;

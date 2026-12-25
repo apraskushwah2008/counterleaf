@@ -1,0 +1,6 @@
+CREATE TABLE dish_photos (
+  dish INTEGER PRIMARY KEY REFERENCES dishes(id) ON DELETE CASCADE,
+  path TEXT NOT NULL UNIQUE,
+  image BLOB NOT NULL
+) STRICT;
+PRAGMA user_version=4;

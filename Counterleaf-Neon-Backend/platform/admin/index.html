@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Counterleaf · Platform</title>
+    <link rel="stylesheet" href="/console.css" />
+    <script defer src="/console.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Counterleaf</strong><button hidden id="logout">Sign out</button>
+    </header>
+    <main>
+      <p role="status" id="notice"></p>
+      <form hidden id="credentials">
+        <h1>Platform sign in</h1>
+        <label
+          >Username<input
+            name="login"
+            required
+            maxlength="64"
+            autocomplete="username" /></label
+        ><label
+          >Password<input
+            name="password"
+            type="password"
+            required
+            minlength="12"
+            maxlength="256"
+            autocomplete="current-password" /></label
+        ><button>Sign in</button>
+      </form>
+      <section hidden id="dashboard">
+        <h1>Restaurants</h1>
+        <details>
+          <summary>Add restaurant</summary>
+          <form id="create">
+            <label
+              >Currency<input
+                name="currency"
+                value="INR"
+                minlength="3"
+                maxlength="3"
+                required
+            /></label>
+            <label
+              >Restaurant name<input required name="name" maxlength="80"
+            /></label>
+            <label
+              >URL slug<input
+                required
+                name="slug"
+                maxlength="50"
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                placeholder="gene-momos"
+            /></label>
+            <label>Contact<input name="contact" maxlength="120" /></label>
+            <label
+              >Business timezone<input
+                required
+                name="zone"
+                value="Asia/Kolkata"
+            /></label>
+            <button>Create restaurant</button>
+          </form>
+        </details>
+        <div id="restaurants"></div>
+      </section>
+    </main>
+  </body>
+</html>
