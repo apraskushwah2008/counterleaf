@@ -176,6 +176,9 @@ function open(
             "Unsupported tenant schema",
           );
         } else migrate(connection);
+        connection.exec(
+          "CREATE TABLE IF NOT EXISTS admin_profiles(login TEXT PRIMARY KEY REFERENCES staff(login) ON DELETE CASCADE, name TEXT NOT NULL, email TEXT NOT NULL)",
+        );
         if (create) {
           check(
             !one("SELECT 1 FROM installation"),
@@ -339,10 +342,17 @@ export function listing() {
       .all() as RecordRow[]
   ).map((r) => {
     const c = get(r.slug).connection;
+    const owners = c
+      .prepare(
+        "SELECT s.login,p.name,p.email FROM staff s LEFT JOIN admin_profiles p ON s.login=p.login WHERE s.role='owner' ORDER BY s.login",
+      )
+      .all();
     return {
       ...r,
       accounts: c.prepare("SELECT count(*) n FROM staff").get()?.n,
-      owner: !!c.prepare("SELECT 1 FROM staff WHERE role='owner'").get(),
+      owner: owners.length > 0,
+      owners,
+      staffUrl: origin + "/r/" + r.slug,
       invite:
         c.prepare("SELECT delivery,expires FROM setup_invite").get() ?? null,
     };

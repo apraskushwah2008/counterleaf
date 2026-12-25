@@ -7,10 +7,22 @@ import express, {
 import { fileURLToPath } from "node:url";
 import { rateLimit } from "express-rate-limit";
 import { app } from "../server/app.ts";
-import { Problem, check, digest, token, field, scope } from "../server/db.ts";
+import { audit } from "../server/audit.ts";
+import {
+  one,
+  tx,
+  run,
+  Problem,
+  check,
+  digest,
+  token,
+  field,
+  scope,
+} from "../server/db.ts";
 import {
   registry,
   verifyOperator,
+  passwordHash,
   event,
   accept,
   invite,
@@ -148,6 +160,88 @@ gateway.post("/platform/restaurants", (req, res) => {
   const t = createRestaurant(res.locals.actor, req.body);
   res.status(201).json({ slug: t.slug });
 });
+gateway.post(
+  "/platform/restaurants/:slug/admin",
+  throttle,
+  async (req, res) => {
+    const t = active(String(req.params.slug)),
+      actor = res.locals.actor;
+    const body = req.body ?? {};
+    const reset = body.action === "reset";
+    check(reset || body.action === "create", "Choose an account action.");
+    const login = field(body.login, 64);
+    check(body.password === body.confirmPassword, "Passwords do not match.");
+    let name = "",
+      email = "";
+    if (reset) {
+      await verifyOperator(actor, body.operatorPassword);
+    } else {
+      check(
+        /^[\w.@+-]{1,64}$/.test(login),
+        "Use letters, numbers or . @ + - _ for the username.",
+      );
+      name = field(body.name);
+      email = field(body.email, 254).toLowerCase();
+      check(
+        /^[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email),
+        "Enter a valid admin email.",
+      );
+    }
+    const hash = await passwordHash(body.password);
+    check(
+      registry
+        .prepare(
+          "SELECT 1 FROM operator_sessions WHERE digest=? AND login=? AND expires>?",
+        )
+        .get(session(req), actor, Date.now()),
+      "Sign in again.",
+      401,
+    );
+    const action = reset ? "admin.password.reset" : "admin.create";
+    scope.run(t, () =>
+      tx(() => {
+        if (reset) {
+          check(
+            run(
+              "UPDATE staff SET hash=? WHERE login=? AND role='owner'",
+              hash,
+              login,
+            ).changes,
+            "Owner account unavailable.",
+            404,
+          );
+          run("DELETE FROM sessions WHERE login=?", login);
+        } else {
+          check(
+            !one("SELECT 1 FROM staff WHERE role='owner'"),
+            "Admin already configured.",
+            409,
+          );
+          check(
+            !one("SELECT 1 FROM staff WHERE login=?", login),
+            "Username already taken.",
+            409,
+          );
+          run(
+            "INSERT INTO staff(login,hash,role) VALUES(?,?,'owner')",
+            login,
+            hash,
+          );
+          run(
+            "INSERT INTO admin_profiles(login,name,email) VALUES(?,?,?)",
+            login,
+            name,
+            email,
+          );
+          run("DELETE FROM setup_invite");
+        }
+        audit("platform/" + actor, action, "staff", login);
+      }),
+    );
+    event(actor, action, t.id);
+    res.json({ ok: true });
+  },
+);
 gateway.post(
   "/platform/restaurants/:slug/invite",
   throttle,
